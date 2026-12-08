@@ -1,0 +1,6 @@
+# Encoder ablation (Table II): CNN + GRU (last GRU output).
+inherit: base.yaml
+name: arch_cnn_gru
+stage: population
+adaptation: {population_bn: true, gradient_reversal: true}
+train: {architecture: cnn_gru}

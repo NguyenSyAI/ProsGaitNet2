@@ -1,0 +1,16 @@
+name: prosgaitnet2
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - numpy>=1.24
+  - pandas>=2.0
+  - scipy>=1.10
+  - scikit-learn>=1.3
+  - matplotlib>=3.7
+  - pyyaml>=6.0
+  - pytest>=7.0
+  - pip:
+      - torch>=2.0          # replace with a CUDA build for GPU training (docs/installation.md)
+      - gdown>=5.0

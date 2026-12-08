@@ -1,0 +1,30 @@
+# Data (distributed through Google Drive, see data/dataset_download.md)
+data/*
+!data/README.md
+!data/dataset_download.md
+!data/file_manifest.csv
+
+# Training outputs and results
+checkpoints/*
+!checkpoints/README.md
+results/
+outputs/
+logs/
+*.tmp
+*.partial
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

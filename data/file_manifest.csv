@@ -1,0 +1,55 @@
+participant,cohort,code_id,prosthesis,device_condition,speed,raw_file,prepared_file,samples_100hz,duration_s,event_references
+S01,Unimpaired,source_1,-,unimpaired,Slow,soft_label_healthy_dataset/soft_subject_1_slow_interpolated_new_time_thick_labels_0.csv,source/006.npz,19032,190.31,704
+S01,Unimpaired,source_1,-,unimpaired,Normal,soft_label_healthy_dataset/soft_subject_1_normal_interpolated_new_time_thick_labels_0.csv,source/005.npz,19252,192.51,925
+S01,Unimpaired,source_1,-,unimpaired,Fast,soft_label_healthy_dataset/soft_subject_1_fast1_interpolated_new_time_thick_labels_0.csv,source/004.npz,19545,195.44,1255
+S02,Unimpaired,source_2,-,unimpaired,Slow,soft_label_healthy_dataset/soft_subject_2_slow_interpolated_new_time_thick_labels_0.csv,source/009.npz,18101,181.0,643
+S02,Unimpaired,source_2,-,unimpaired,Normal,soft_label_healthy_dataset/soft_subject_2_normal_interpolated_new_time_thick_labels_0.csv,source/008.npz,19074,190.73,859
+S02,Unimpaired,source_2,-,unimpaired,Fast,soft_label_healthy_dataset/soft_subject_2_fast1_interpolated_new_time_thick_labels_0.csv,source/007.npz,19178,191.77,1113
+S03,Unimpaired,source_3,-,unimpaired,Slow,soft_label_healthy_dataset/soft_subject_3_slow_interpolated_new_time_thick_labels_0.csv,source/012.npz,17815,178.14,655
+S03,Unimpaired,source_3,-,unimpaired,Normal,soft_label_healthy_dataset/soft_subject_3_normal_interpolated_new_time_thick_labels_0.csv,source/011.npz,17753,177.52,937
+S03,Unimpaired,source_3,-,unimpaired,Fast,soft_label_healthy_dataset/soft_subject_3_fast_interpolated_new_time_thick_labels_0.csv,source/010.npz,16820,168.19,1126
+S05,Unimpaired,source_5,-,unimpaired,Slow,soft_label_healthy_dataset/soft_subject_5_slow_interpolated_new_time_thick_labels_0.csv,source/015.npz,19924,199.23,859
+S05,Unimpaired,source_5,-,unimpaired,Normal,soft_label_healthy_dataset/soft_subject_5_normal_interpolated_new_time_thick_labels_0.csv,source/014.npz,20834,208.33,1057
+S05,Unimpaired,source_5,-,unimpaired,Fast,soft_label_healthy_dataset/soft_subject_5_fast_interpolated_new_time_thick_labels_0.csv,source/013.npz,6849,68.48,438
+S06,Unimpaired,source_6,-,unimpaired,Slow,soft_label_healthy_dataset/soft_subject_6_slow1_interpolated_new_time_thick_labels_0.csv,source/017.npz,14059,140.58,632
+S06,Unimpaired,source_6,-,unimpaired,Normal,soft_label_healthy_dataset/soft_subject_6_normal_interpolated_new_time_thick_labels_0.csv,source/016.npz,18573,185.72,973
+S07,Unimpaired,source_7,-,unimpaired,Slow,soft_label_healthy_dataset/soft_subject_7_slow_interpolated_new_time_thick_labels_0.csv,source/020.npz,17997,179.96,805
+S07,Unimpaired,source_7,-,unimpaired,Normal,soft_label_healthy_dataset/soft_subject_7_normal_interpolated_new_time_thick_labels_0.csv,source/019.npz,19775,197.74,1021
+S07,Unimpaired,source_7,-,unimpaired,Fast,soft_label_healthy_dataset/soft_subject_7_fast1_interpolated_new_time_thick_labels_0.csv,source/018.npz,18896,188.95,1219
+S08,Unimpaired,source_8,-,unimpaired,Slow,soft_label_healthy_dataset/soft_subject_8_slow_interpolated_new_time_thick_labels_0.csv,source/023.npz,15454,154.53,607
+S08,Unimpaired,source_8,-,unimpaired,Normal,soft_label_healthy_dataset/soft_subject_8_normal_interpolated_new_time_thick_labels_0.csv,source/022.npz,19935,199.34,1059
+S08,Unimpaired,source_8,-,unimpaired,Fast,soft_label_healthy_dataset/soft_subject_8_fast_interpolated_new_time_thick_labels_0.csv,source/021.npz,19616,196.15,1315
+S09,Unimpaired,source_9,-,unimpaired,Slow,soft_label_healthy_dataset/soft_subject_9_slow_interpolated_new_time_thick_labels_0.csv,source/026.npz,19045,190.44,919
+S09,Unimpaired,source_9,-,unimpaired,Normal,soft_label_healthy_dataset/soft_subject_9_normal_interpolated_new_time_thick_labels_0.csv,source/025.npz,19407,194.06,1099
+S09,Unimpaired,source_9,-,unimpaired,Fast,soft_label_healthy_dataset/soft_subject_9_fast_interpolated_new_time_thick_labels_0.csv,source/024.npz,18379,183.78,1273
+S10,Unimpaired,source_10,-,unimpaired,Slow,soft_label_healthy_dataset/soft_subject_10_slow_interpolated_new_time_thick_labels_0.csv,source/003.npz,19779,197.78,937
+S10,Unimpaired,source_10,-,unimpaired,Normal,soft_label_healthy_dataset/soft_subject_10_normal_interpolated_new_time_thick_labels_0.csv,source/002.npz,19559,195.58,1081
+S10,Unimpaired,source_10,-,unimpaired,Fast,soft_label_healthy_dataset/soft_subject_10_fast_interpolated_new_time_thick_labels_0.csv,source/001.npz,19573,195.72,1369
+T01,Prosthesis,target_data1,P1 own,condition_1,Slow,prosthesis_dataset/data1/target_data1/imu_his2026_Their_pros_slow.csv,target/003.npz,20096,200.95,1081
+T01,Prosthesis,target_data1,P1 own,condition_1,Normal,prosthesis_dataset/data1/target_data1/imu_his2026_Their_pros_normal.csv,target/002.npz,20823,208.22,1237
+T01,Prosthesis,target_data1,P1 own,condition_1,Fast,prosthesis_dataset/data1/target_data1/imu_his2026_Their_pros_fast.csv,target/001.npz,21120,211.19,1483
+T01,Prosthesis,target_data1,P2 Pro-Flex,condition_2,Slow,prosthesis_dataset/data1/target_data2/imu_2026_Their_pros_slow.csv,target/006.npz,20815,208.14,1075
+T01,Prosthesis,target_data1,P2 Pro-Flex,condition_2,Normal,prosthesis_dataset/data1/target_data2/imu_2026_Their_pros_normal.csv,target/005.npz,20706,207.05,1267
+T01,Prosthesis,target_data1,P2 Pro-Flex,condition_2,Fast,prosthesis_dataset/data1/target_data2/imu_2026_Their_pros_fast.csv,target/004.npz,20083,200.82,1381
+T01,Prosthesis,target_data1,P3 PHHP,condition_3,Slow,prosthesis_dataset/data1/target_data3/imu_2026_SY_100Kpa_pros_slow.csv,target/009.npz,20062,200.61,1045
+T01,Prosthesis,target_data1,P3 PHHP,condition_3,Normal,prosthesis_dataset/data1/target_data3/imu_2026_SY__100Kpa_pros_normal.csv,target/010.npz,17592,175.91,1027
+T01,Prosthesis,target_data1,P3 PHHP,condition_3,Fast,prosthesis_dataset/data1/target_data3/imu_2026_SY_100Kpa_pros_fast.csv,target/007.npz,5028,50.27,343
+T01,Prosthesis,target_data1,P3 PHHP,condition_3,Fast,prosthesis_dataset/data1/target_data3/imu_2026_SY_100Kpa_pros_fast1.csv,target/008.npz,5628,56.27,397
+T02,Prosthesis,target_data2,P1 own,condition_1,Slow,prosthesis_dataset/data2/target_data1/imu_his_2026_Their_pros_slow.csv,target/013.npz,18610,186.09,997
+T02,Prosthesis,target_data2,P1 own,condition_1,Normal,prosthesis_dataset/data2/target_data1/imu_his_2026_Their_pros_normal.csv,target/012.npz,18346,183.45,1081
+T02,Prosthesis,target_data2,P1 own,condition_1,Fast,prosthesis_dataset/data2/target_data1/imu_his_2026_Their_pros_fast.csv,target/011.npz,18759,187.58,1231
+T02,Prosthesis,target_data2,P2 Pro-Flex,condition_2,Slow,prosthesis_dataset/data2/target_data2/imu_2026_My_pros_slow_1.csv,target/016.npz,18548,185.47,1003
+T02,Prosthesis,target_data2,P2 Pro-Flex,condition_2,Normal,prosthesis_dataset/data2/target_data2/imu_2026_My_pros_normal1.csv,target/015.npz,18549,185.48,1111
+T02,Prosthesis,target_data2,P2 Pro-Flex,condition_2,Fast,prosthesis_dataset/data2/target_data2/imu_2026_My_pros_fast.csv,target/014.npz,8432,84.31,553
+T02,Prosthesis,target_data2,P3 PHHP,condition_3,Slow,prosthesis_dataset/data2/target_data3/imu_2026_100Kpa_slow.csv,target/019.npz,18408,184.07,1016
+T02,Prosthesis,target_data2,P3 PHHP,condition_3,Normal,prosthesis_dataset/data2/target_data3/imu_2026_100Kpa_normal.csv,target/018.npz,6323,63.22,421
+T02,Prosthesis,target_data2,P3 PHHP,condition_3,Fast,prosthesis_dataset/data2/target_data3/imu_2026_100Kpa_fast.csv,target/017.npz,18013,180.12,1183
+T03,Prosthesis,target_data3,P1 own,condition_1,Slow,prosthesis_dataset/data3/target_data1/imu_mike_2026_Their_pros_slow.csv,target/022.npz,22061,220.6,985
+T03,Prosthesis,target_data3,P1 own,condition_1,Normal,prosthesis_dataset/data3/target_data1/imu_mike_2026_Their_pros_normal.csv,target/021.npz,20411,204.1,980
+T03,Prosthesis,target_data3,P1 own,condition_1,Fast,prosthesis_dataset/data3/target_data1/imu_mike_2026_Their_pros_fast.csv,target/020.npz,20503,205.02,1069
+T03,Prosthesis,target_data3,P2 Pro-Flex,condition_2,Slow,prosthesis_dataset/data3/target_data2/imu_mike_2026_My_pros_slow.csv,target/025.npz,20589,205.88,937
+T03,Prosthesis,target_data3,P2 Pro-Flex,condition_2,Normal,prosthesis_dataset/data3/target_data2/imu_mike_2026_My_pros_normal1.csv,target/024.npz,19728,197.27,955
+T03,Prosthesis,target_data3,P2 Pro-Flex,condition_2,Fast,prosthesis_dataset/data3/target_data2/imu__mike_2026_My_pros_fast.csv,target/023.npz,19845,198.44,1033
+T03,Prosthesis,target_data3,P3 PHHP,condition_3,Slow,prosthesis_dataset/data3/target_data3/imu_mike_2026_SY_100Kpa_pros_slow1.csv,target/027.npz,20765,207.64,943
+T03,Prosthesis,target_data3,P3 PHHP,condition_3,Normal,prosthesis_dataset/data3/target_data3/imu_mike_2026_SY__100Kpa_pros_normal.csv,target/028.npz,3790,37.89,186
+T03,Prosthesis,target_data3,P3 PHHP,condition_3,Fast,prosthesis_dataset/data3/target_data3/imu__mike_2026_SY_100Kpa_pros_fast.csv,target/026.npz,18778,187.77,1003

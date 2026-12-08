@@ -1,0 +1,6 @@
+# ProsGaitNet population adaptation: target-population AdaBN + gradient reversal (Run 3; RQ2 "AdaBN + GRL").
+# Starts from the seed's source_pretrain/best.pt. Personalization (RQ3) is applied at evaluation time.
+inherit: base.yaml
+name: prosgaitnet
+stage: population
+adaptation: {population_bn: true, gradient_reversal: true}

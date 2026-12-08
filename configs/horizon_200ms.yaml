@@ -1,0 +1,5 @@
+# Forecast-horizon sensitivity (Run 10): 200-ms output (20 steps). Run --stage horizon_source first.
+inherit: base.yaml
+name: horizon_200ms
+stage: horizon_population
+horizon_ms: 200

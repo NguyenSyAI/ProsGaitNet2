@@ -1,0 +1,4 @@
+inherit: base.yaml
+name: horizon_300ms
+stage: horizon_population
+horizon_ms: 300

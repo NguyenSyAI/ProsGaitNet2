@@ -1,0 +1,7 @@
+# Encoder ablation (Table II): CNN only (last temporal feature). Run with stage overrides:
+#   --stage source_pretrain, then --stage population (default below).
+inherit: base.yaml
+name: arch_cnn
+stage: population
+adaptation: {population_bn: true, gradient_reversal: true}
+train: {architecture: cnn}

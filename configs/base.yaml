@@ -1,0 +1,21 @@
+# Shared settings for every ProsGaitNet2 experiment.
+# Values are the published settings (run tag v2_50ep_lr1e-4_pat_10; Run 3, Cell 3 TRAIN_CONFIG).
+data:
+  prepared: data/prepared_100hz      # folder or prepared_100hz.zip (see data/README.md)
+  split_seed: 42                     # fixed 21/5 source recording split
+seeds: [42, 52, 100]
+held_out_users: [T01, T02, T03]      # leave-one-user-out folds
+output_root: checkpoints
+results_root: results
+pretrain_epochs: 50                  # source pretraining cap
+train:
+  architecture: cnn_gru_attention    # cnn | cnn_gru | cnn_gru_attention
+  epochs: 50                         # adaptation cap per held-out fold
+  minimum_epochs: 10
+  patience: 10                       # early stopping on source-validation event BCE
+  batch_size: 32
+  learning_rate: 1.0e-4
+  domain_learning_rate: 3.0e-4       # domain classifier (GRL arms)
+  weight_decay: 1.0e-4
+  gradient_clip_norm: 1.0
+  grl_weight: 0.10                   # lambda_GRL

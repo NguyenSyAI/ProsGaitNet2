@@ -1,0 +1,6 @@
+# RQ2 component ablation: target-population AdaBN without the domain classifier (Run 5).
+inherit: base.yaml
+name: adabn_only
+stage: population
+source_experiment: prosgaitnet
+adaptation: {population_bn: true, gradient_reversal: false}

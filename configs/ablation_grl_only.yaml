@@ -1,0 +1,6 @@
+# RQ2 component ablation: gradient reversal with source BN statistics for target inputs (Run 6).
+inherit: base.yaml
+name: grl_only
+stage: population
+source_experiment: prosgaitnet
+adaptation: {population_bn: false, gradient_reversal: true}

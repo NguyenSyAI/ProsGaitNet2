@@ -1,0 +1,4 @@
+# Source pretraining on labeled unimpaired gait (one fit per seed). Also the "Source only" model (RQ1).
+inherit: base.yaml
+name: prosgaitnet
+stage: source_pretrain

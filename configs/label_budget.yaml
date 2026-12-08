@@ -1,0 +1,11 @@
+# RQ4 labeled arms (Run 8). Choose --arm target_only | joint_supervised | joint_population and --budget 10|50|100.
+#   target_only       random initialization, labeled windows of the two training users, own input scaler
+#   joint_supervised  source checkpoint + source BCE + labeled target BCE (JS)
+#   joint_population  JS + target-population AdaBN + GRL with all unlabeled target windows (semi-supervised)
+# Validation = 8-10 % interval of each training user's data; thresholds are selected on it.
+inherit: base.yaml
+name: label_budget
+stage: label_budget
+source_experiment: prosgaitnet
+arm: joint_population
+budget: 100
