@@ -1,0 +1,11 @@
+# Keep LF line endings for all text files on every OS (bash scripts break with CRLF).
+* text=auto eol=lf
+
+# Binary files: never convert or diff as text
+*.pt     binary
+*.pth    binary
+*.npz    binary
+*.zip    binary
+*.png    binary
+*.jpg    binary
+*.pdf    binary
