@@ -1,0 +1,147 @@
+{
+  "format": "prosgaitnet_sensor_calibration_v2",
+  "reference_cohort": "target",
+  "mode": "offline",
+  "filter": {
+    "order": 4,
+    "cutoff_hz": 4.25,
+    "zero_phase": true,
+    "event_time_shift_ms": 0.0
+  },
+  "acc_clip_g": 2.0,
+  "time_scale": 1000.0,
+  "columns": {
+    "time_column": "timestamp_s",
+    "foot_acc": [
+      "foot_AccX_ms2",
+      "foot_AccY_ms2",
+      "foot_AccZ_ms2"
+    ],
+    "foot_gyro": [
+      "foot_GyrX_rads",
+      "foot_GyrY_rads",
+      "foot_GyrZ_rads"
+    ],
+    "shank_acc": [
+      "shank_AccX_ms2",
+      "shank_AccY_ms2",
+      "shank_AccZ_ms2"
+    ],
+    "shank_gyro": [
+      "shank_GyrX_rads",
+      "shank_GyrY_rads",
+      "shank_GyrZ_rads"
+    ]
+  },
+  "sensors": {
+    "foot": {
+      "acc_scale_to_g": 0.10197162129779283,
+      "gyro_scale_to_deg_s": 57.29577951308232,
+      "rotation": [
+        [
+          -0.093118,
+          0.994644,
+          -0.044866
+        ],
+        [
+          -0.073126,
+          -0.051772,
+          -0.995978
+        ],
+        [
+          -0.992966,
+          -0.089462,
+          0.077555
+        ]
+      ],
+      "gyro_sign": -1.0,
+      "determinant": 1.0,
+      "nearest_axis_mapping": [
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ],
+        [
+          -1,
+          0,
+          0
+        ]
+      ],
+      "deviation_from_axis_mapping_deg": 7.3,
+      "template_correlation": {
+        "acc_x": 0.986,
+        "acc_y": 0.958,
+        "acc_z": 0.974,
+        "gyro_x": 0.652,
+        "gyro_y": 0.992,
+        "gyro_z": 0.941
+      }
+    },
+    "shank": {
+      "acc_scale_to_g": 0.10197162129779283,
+      "gyro_scale_to_deg_s": 57.29577951308232,
+      "rotation": [
+        [
+          0.064363,
+          0.996014,
+          0.061759
+        ],
+        [
+          0.190373,
+          0.048496,
+          -0.980513
+        ],
+        [
+          -0.9796,
+          0.074866,
+          -0.186493
+        ]
+      ],
+      "gyro_sign": -1.0,
+      "determinant": 1.0,
+      "nearest_axis_mapping": [
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ],
+        [
+          -1,
+          0,
+          0
+        ]
+      ],
+      "deviation_from_axis_mapping_deg": 12.0,
+      "template_correlation": {
+        "acc_x": 0.953,
+        "acc_y": 0.869,
+        "acc_z": 0.82,
+        "gyro_x": 0.643,
+        "gyro_y": 0.996,
+        "gyro_z": 0.998
+      }
+    }
+  },
+  "fit_report": {
+    "stride_period_s": 1.0,
+    "cycles_used": 89,
+    "variance_weighted_correlation": {
+      "foot_acc": 0.979,
+      "foot_gyro": 0.987,
+      "shank_acc": 0.89,
+      "shank_gyro": 0.991
+    },
+    "verdict": "GOOD: the calibrated signals follow the training-data gait pattern (weighted r >= 0.85)"
+  }
+}

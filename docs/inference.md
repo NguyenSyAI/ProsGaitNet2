@@ -126,6 +126,8 @@ for event, time_ms, p in decoder.step(probs, t_last_sample_ms):
 
 ## 7. Caveats
 
+- **Filtering.** The model inputs must be low-pass filtered exactly like the training data (zero-phase 4th-order Butterworth, 4.25 Hz; offline only). For raw data from another sensor system, or for real-time use, use [deployment_kit/](../deployment_kit/) (`calibrate_new_sensor.py`, `--mode realtime`).
+
 - The models were trained on three male right-side transtibial users walking steadily on a treadmill.
   Generalization to other users, terrains, transitions or sensor setups is untested.
 - The paper's evaluation is an offline causal replay. Acquisition, computation and actuation latency were not

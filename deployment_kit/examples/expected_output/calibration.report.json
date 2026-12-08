@@ -1,0 +1,140 @@
+{
+  "input": "d:\\________________________Domain______________________\\ProsGaitNet2\\deployment_kit\\examples\\new_system_walk_90s.csv",
+  "reference_cohort": "target",
+  "notes": [
+    "foot: acceleration looks like m/s^2 (median |a| = 15.35); converting to g",
+    "foot: angular velocity looks like rad/s (99th pct |w| = 8.86); converting to deg/s",
+    "shank: acceleration looks like m/s^2 (median |a| = 12.56); converting to g",
+    "shank: angular velocity looks like rad/s (99th pct |w| = 7.43); converting to deg/s"
+  ],
+  "input_sampling_hz": 100.0,
+  "stride_period_s": 1.0,
+  "cycles_used": 89,
+  "cycle_alignment_shift_percent": 14,
+  "magnitude_alignment_score": 0.954,
+  "variance_weighted_correlation": {
+    "foot_acc": 0.979,
+    "foot_gyro": 0.987,
+    "shank_acc": 0.89,
+    "shank_gyro": 0.991
+  },
+  "verdict": "GOOD: the calibrated signals follow the training-data gait pattern (weighted r >= 0.85)",
+  "percent_samples_outside_training_0.1-99.9pct_range": {
+    "acc_x5": 0.03,
+    "acc_y5": 0.01,
+    "acc_z5": 0.0,
+    "norm_acc5": 0.11,
+    "gyro_x5": 0.0,
+    "gyro_y5": 0.0,
+    "gyro_z5": 0.0,
+    "norm_gyro5": 0.01,
+    "acc_x4": 0.09,
+    "acc_y4": 0.0,
+    "acc_z4": 0.0,
+    "norm_acc4": 0.0,
+    "gyro_x4": 0.0,
+    "gyro_y4": 0.0,
+    "gyro_z4": 0.0,
+    "norm_gyro4": 0.0
+  },
+  "calibration": {
+    "foot": {
+      "acc_scale_to_g": 0.10197162129779283,
+      "gyro_scale_to_deg_s": 57.29577951308232,
+      "rotation": [
+        [
+          -0.093118,
+          0.994644,
+          -0.044866
+        ],
+        [
+          -0.073126,
+          -0.051772,
+          -0.995978
+        ],
+        [
+          -0.992966,
+          -0.089462,
+          0.077555
+        ]
+      ],
+      "gyro_sign": -1.0,
+      "determinant": 1.0,
+      "nearest_axis_mapping": [
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ],
+        [
+          -1,
+          0,
+          0
+        ]
+      ],
+      "deviation_from_axis_mapping_deg": 7.3,
+      "template_correlation": {
+        "acc_x": 0.986,
+        "acc_y": 0.958,
+        "acc_z": 0.974,
+        "gyro_x": 0.652,
+        "gyro_y": 0.992,
+        "gyro_z": 0.941
+      }
+    },
+    "shank": {
+      "acc_scale_to_g": 0.10197162129779283,
+      "gyro_scale_to_deg_s": 57.29577951308232,
+      "rotation": [
+        [
+          0.064363,
+          0.996014,
+          0.061759
+        ],
+        [
+          0.190373,
+          0.048496,
+          -0.980513
+        ],
+        [
+          -0.9796,
+          0.074866,
+          -0.186493
+        ]
+      ],
+      "gyro_sign": -1.0,
+      "determinant": 1.0,
+      "nearest_axis_mapping": [
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ],
+        [
+          -1,
+          0,
+          0
+        ]
+      ],
+      "deviation_from_axis_mapping_deg": 12.0,
+      "template_correlation": {
+        "acc_x": 0.953,
+        "acc_y": 0.869,
+        "acc_z": 0.82,
+        "gyro_x": 0.643,
+        "gyro_y": 0.996,
+        "gyro_z": 0.998
+      }
+    }
+  }
+}

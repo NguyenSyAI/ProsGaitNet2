@@ -1,0 +1,419 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs,longtable,array}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{url}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\definecolor{boxbg}{HTML}{F3F6FA}
+\definecolor{warnbg}{HTML}{FFF4E5}
+\newcommand{\f}[1]{\path{#1}}
+\urlstyle{tt}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\setlist{itemsep=2pt,topsep=3pt}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,backgroundcolor=\color{boxbg},columns=fullflexible}
+\newcommand{\keybox}[1]{\par\smallskip\noindent\colorbox{boxbg}{\parbox{\dimexpr\linewidth-2\fboxsep}{#1}}\par\smallskip}
+\newcommand{\warnbox}[1]{\par\smallskip\noindent\colorbox{warnbg}{\parbox{\dimexpr\linewidth-2\fboxsep}{#1}}\par\smallskip}
+
+\title{\textbf{ProsGaitNet Deployment Kit}\\[2pt]\large Instructions for running the gait-event forecasting model on a foot + shank IMU system}
+\author{\small Companion to Nguyen, Hossain and Choi, \emph{ProsGaitNet: Unsupervised Domain Adaptation and}\\ \small\emph{Personalization for IMU-Based Gait Event Forecasting in Prosthesis Users} (IEEE JBHI, under review)}
+\date{Version 1.0 \quad 8 December 2026}
+
+\begin{document}
+\maketitle
+
+\keybox{\textbf{Who this is for.} Engineers (or AI coding agents) integrating ProsGaitNet into another system that has one IMU on the \textbf{shank} and one on the \textbf{foot}. Every number in this document was measured from the study data (9 unimpaired participants, 3 transtibial prosthesis users, 8{,}216 gait cycles) or obtained by running the code in this folder. Statements that are inferences are labelled as such.}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{What is in this folder}
+\begin{longtable}{p{5.4cm}p{10.6cm}}
+\toprule \textbf{File} & \textbf{Purpose}\\ \midrule \endhead
+\f{instruction.pdf} / \f{.tex} & this document\\
+\f{README.md} & short quick start\\
+\f{prosgaitnet_infer.py} & stand-alone inference: model, personalization, forecasting, event decoding (needs only \f{numpy}, \f{pandas}, \f{torch})\\
+\f{calibrate_new_sensor.py} & converts recordings of a \emph{different} IMU system into the model's input format (units, axes, gyro sign, sampling rate, clipping, filter); needs \f{scipy}\\
+\f{reference_templates.npz} & average gait cycles and channel ranges of the training data (used by the calibration tool)\\
+\f{models/*.pt} & three pretrained ProsGaitNet models (weights, thresholds, input scaler; 169 KB each)\\
+\f{examples/} & a 60-s study recording, a 90-s calibration walk, the same data as a simulated ``new system'' export, and the expected outputs\\
+\f{figures/} & figures used here\\
+\f{requirements.txt} & Python packages\\
+\bottomrule
+\end{longtable}
+
+\section{Quick start}
+\begin{lstlisting}
+pip install -r requirements.txt
+
+# A) data already in the study format (16 channels, g, deg/s, study axes, study filter)
+python prosgaitnet_infer.py --model models/prosgaitnet_seed42_heldout-T02.pt \
+    --calibrate examples/T02_proflex_normal_90s_calibration_walk.csv --calibrate-seconds 90 \
+    --input examples/T02_proflex_slow_60s.csv --output events.csv
+
+# B) data from a NEW IMU system (raw signals, any units/axes): calibrate once, convert, run
+python calibrate_new_sensor.py fit --input examples/new_system_walk_90s.csv \
+    --time-column timestamp_s --time-scale 1000 \
+    --foot-acc foot_AccX_ms2 foot_AccY_ms2 foot_AccZ_ms2 --foot-gyro foot_GyrX_rads foot_GyrY_rads foot_GyrZ_rads \
+    --shank-acc shank_AccX_ms2 shank_AccY_ms2 shank_AccZ_ms2 --shank-gyro shank_GyrX_rads shank_GyrY_rads shank_GyrZ_rads \
+    --out calibration.json --report calibration_report.png
+python calibrate_new_sensor.py apply --calibration calibration.json --input examples/new_system_walk_90s.csv --out walk.csv
+python calibrate_new_sensor.py apply --calibration calibration.json --input examples/new_system_trial_60s.csv --out trial.csv
+python prosgaitnet_infer.py --model models/prosgaitnet_seed42_heldout-T02.pt \
+    --calibrate walk.csv --calibrate-seconds 90 --input trial.csv --output events.csv
+\end{lstlisting}
+Both runs produce about 53 events of each type in 60 s (one per stride). Compare with \f{examples/expected_output/}.
+
+% =====================================================================
+\section{The model in one page}
+\begin{itemize}
+\item \textbf{Task.} Every 100 ms, from the last 1 s of 16 IMU channels, forecast whether each of six gait events will occur in each of the next ten 10-ms bins (10--100 ms ahead).
+\item \textbf{Events.} HS heel strike; P1 maximum downward acceleration; P2 foot-flat; P3 heel rise; P4 maximum upward acceleration; TO toe-off (Fig.~\ref{fig:placement}).
+\item \textbf{Network.} 1-D CNN stem (24 filters, kernel 3) $\rightarrow$ parallel kernels 3/5/7 (16 each) $\rightarrow$ two dilated residual blocks (32 channels) $\rightarrow$ GRU (32) $\rightarrow$ temporal attention $\rightarrow$ linear layer to $10\times6$ logits $\rightarrow$ sigmoid. 33{,}397 parameters at inference.
+\item \textbf{Training.} Labeled unimpaired gait, then \emph{unlabeled} gait of other prosthesis users through domain-specific BatchNorm (``AdaBN'') and gradient reversal. Optional \textbf{personalization} re-estimates the BatchNorm statistics from $\sim$90 s of the new user's unlabeled walking; no weights change.
+\item \textbf{Paper result} (3 held-out prosthesis users): event macro F1 at $\pm$50 ms 0.859 without and 0.887 with 90-s personalization; median forecast lead $\approx$50--60 ms before the event.
+\end{itemize}
+\begin{figure}[h]\centering
+\includegraphics[width=0.48\linewidth]{figures/fig2_imu_placement_and_events.png}\hfill
+\includegraphics[width=0.48\linewidth]{figures/example_inference.png}
+\caption{Left: IMU placement and the six events (from the article). Right: example output, i.e.\ shank angular velocity, forecast probabilities and decoded triggers.}\label{fig:placement}
+\end{figure}
+
+% =====================================================================
+\section{Input specification}\label{sec:input}
+\subsection{Channels and order}
+The model consumes 16 channels in this exact order (column names as in the study CSV files):
+\begin{longtable}{p{0.8cm}p{3.6cm}p{3.4cm}p{7.6cm}}
+\toprule \# & \textbf{Column} & \textbf{Sensor} & \textbf{Meaning}\\ \midrule \endhead
+0--2 & \f{acc_x5}, \f{acc_y5}, \f{acc_z5} & shank IMU (``sensor 5'') & acceleration, g\\
+3 & \f{norm_acc5} & shank & $\sqrt{a_x^2+a_y^2+a_z^2}$ of channels 0--2 (recompute after any processing)\\
+4--6 & \f{gyro_x5}, \f{gyro_y5}, \f{gyro_z5} & shank & angular velocity, deg/s\\
+7 & \f{norm_gyro5} & shank & magnitude of channels 4--6\\
+8--10 & \f{acc_x4}, \f{acc_y4}, \f{acc_z4} & foot IMU (``sensor 4'') & acceleration, g\\
+11 & \f{norm_acc4} & foot & magnitude of 8--10\\
+12--14 & \f{gyro_x4}, \f{gyro_y4}, \f{gyro_z4} & foot & angular velocity, deg/s\\
+15 & \f{norm_gyro4} & foot & magnitude of 12--14\\
+\bottomrule
+\end{longtable}
+Plus a time column \f{Time} in \textbf{milliseconds}. The study CSV files also contain \texttt{raw\_ax5 ... raw\_gz4}. These are the \textbf{unfiltered} sensor outputs; the model uses the filtered columns above (Section~\ref{sec:filter}).
+
+\subsection{Sensor placement and axis directions (verified from the data)}\label{sec:axes}
+The article only says ``foot- and shank-mounted IMUs''. The mapping and directions below were measured from the recordings:
+\begin{itemize}
+\item \textbf{Gravity test.} At foot-flat (P2) the foot is still, so the accelerometer reads $+1$ g along the \emph{upward} direction. The unit vector below is ``up'' expressed in sensor axes.
+\item \textbf{Rotation test.} The principal axis of the angular velocity identifies the flexion--extension axis, with the sign chosen so that the mean rotation during swing is positive.
+\end{itemize}
+
+\begin{longtable}{p{3.1cm}p{4.2cm}p{4.2cm}p{4.0cm}}
+\toprule \textbf{Measurement} & \textbf{Foot IMU (sensor 4)} & \textbf{Shank IMU (sensor 5)} & \textbf{Range over participants}\\ \midrule \endhead
+\textit{Which is which} & still at foot-flat: median $|\omega|$ 12--18 deg/s; stationary 20--27\,\% of time & still rotating at foot-flat: median $|\omega|$ $\approx$62 deg/s; stationary 3--5\,\% & consistent in all 12 participants\\
+``Up'' at foot-flat (unit vector in sensor axes; mean of participants) & $(-0.55,\;+0.14,\;+0.82)$ & $(-0.88,\;-0.33,\;+0.24)$ & foot $x$ $-0.46$ to $-0.65$, $z$ $+0.75$ to $+0.88$; shank $x$ $-0.80$ to $-0.98$\\
+Main rotation axis (sign: positive in swing) & $(0.00,\;-0.95,\;+0.29)$, 92--97\,\% of gyro variance & $(-0.05,\;+0.75,\;+0.62)$, 84--98\,\% & shank axis lies between $+y$ and $+z$: 17--61$^\circ$ from $+y$\\
+\bottomrule
+\end{longtable}
+
+\noindent\textbf{Comparison with the hardware description:}
+\begin{longtable}{p{2.2cm}p{5.6cm}p{8.2cm}}
+\toprule \textbf{Axis} & \textbf{Designer's description} & \textbf{Data}\\ \midrule \endhead
+Foot $+z$ & up, perpendicular to the instep & \textbf{Confirmed}. $z$ carries $+0.75$ to $+0.88$ g of gravity at foot-flat; tilted 28--41$^\circ$ from vertical, consistent with the instep slope.\\
+Foot $+y$ & almost parallel to the ankle axis & \textbf{Confirmed}. 92--97\,\% of foot rotation is about $y$ ($|y|$ component 0.90--0.997).\\
+Foot $+x$ & toe$\leftrightarrow$heel, sign to be checked & \textbf{$+x$ points toward the toes} (forward and down along the instep). At foot-flat \f{acc_x4} $\approx -0.5$ g, so $+x$ points 27--41$^\circ$ \emph{below} horizontal. Along the instep, ``down'' is toward the toes. It is \emph{not} toe-to-heel.\\
+Shank $+x$ & parallel to the shank & \textbf{Confirmed, pointing DOWN} (toward the ankle). \f{acc_x5} $\approx -0.9$ g in stance.\\
+Shank $+z$ & out of the shank (perpendicular to the skin) & \textbf{Consistent}. Little gravity on $z$ in stance ($+0.05$ to $+0.51$).\\
+Shank $y,z$ about the shank axis & sensor moved medially onto the calf & \textbf{Consistent}. The flexion axis is not aligned with $y$; it lies 17--61$^\circ$ toward $z$, so the sensor is rotated about the shank's long axis. The angle differs per participant: 17--46$^\circ$ unimpaired, 51--61$^\circ$ prosthesis users.\\
+\bottomrule
+\end{longtable}
+
+\warnbox{\textbf{Gyroscope sign convention.} In stance the shank rotates slowly, so the gravity vector seen by the sensor must turn as $d\hat g/dt=-\omega\times\hat g$. For the shank sensor the measured rotation had the \emph{opposite} sign (gain $-1.3$ to $-2.0$). So the gyroscope and accelerometer in these files do \emph{not} form one right-handed frame. Either the gyro sign is inverted relative to the accelerometer, or one gyro axis is flipped. The foot test was inconclusive because the foot is nearly static in that window. \textbf{Consequence:} do not assume that ``same physical mounting'' means ``same numbers''. Always run \f{calibrate_new_sensor.py}; it fits the gyro sign separately.}
+
+\noindent\textbf{Which leg.} The prosthesis users were right-side transtibial amputees, and the sensors were on the prosthetic (right) side. The instrumented side of the unimpaired participants is not recorded. Their signal patterns match the prosthesis users, which suggests the same side (inference). For a left leg, the mediolateral axes are mirrored. The calibration tool detects this as a reflection (determinant $-1$).
+
+\subsection{Units and value ranges}
+Acceleration is in \textbf{g} (1 g = 9.80665 m/s$^2$) and angular velocity in \textbf{deg/s}. Values are from the processed (filtered) channels, outside sampling gaps. \emph{p0.1/p99.9} is the operating range, covering 99.8\,\% of samples.
+
+\begin{longtable}{p{2.2cm}rrrrrrr@{\quad}rrr}
+\toprule
+ & \multicolumn{7}{c}{\textbf{Prosthesis users (target)}} & \multicolumn{3}{c}{\textbf{Unimpaired (source)}}\\
+\cmidrule(lr){2-8}\cmidrule(lr){9-11}
+\textbf{Channel} & min & p0.1 & median & p99.9 & max & mean & SD & p0.1 & p99.9 & SD\\ \midrule \endhead
+\f{acc_x5} & $-2.09$ & $-2.01$ & $-0.97$ & $-0.17$ & 0.48 & $-1.01$ & 0.32 & $-1.99$ & 0.10 & 0.33\\
+\f{acc_y5} & $-1.60$ & $-1.31$ & $-0.23$ & 0.95 & 1.11 & $-0.23$ & 0.38 & $-0.90$ & 0.75 & 0.27\\
+\f{acc_z5} & $-0.83$ & $-0.47$ & 0.19 & 1.27 & 1.52 & 0.22 & 0.27 & $-0.66$ & 1.31 & 0.35\\
+\f{norm_acc5} & 0.33 & 0.53 & 1.11 & 2.05 & 2.16 & 1.17 & 0.27 & 0.62 & 2.04 & 0.25\\
+\f{gyro_x5} & $-142$ & $-114$ & $-1$ & 185 & 219 & 1 & 42 & $-156$ & 140 & 43\\
+\f{gyro_y5} & $-1092^{*}$ & $-191$ & $-22$ & 343 & $7825^{*}$ & 10 & 104 & $-279$ & 502 & 147\\
+\f{gyro_z5} & $-396$ & $-266$ & $-45$ & 400 & 441 & $-2$ & 141 & $-184$ & 334 & 97\\
+\f{norm_gyro5} & 2 & 9 & 114 & 483 & $7835^{*}$ & 144 & 110 & 12 & 531 & 109\\
+\f{acc_x4} & $-2.22$ & $-2.10$ & $-0.55$ & 1.81 & 2.02 & $-0.58$ & 0.72 & $-2.15$ & 0.10 & 0.48\\
+\f{acc_y4} & $-1.31$ & $-0.98$ & 0.10 & 1.78 & 2.03 & 0.12 & 0.34 & $-0.82$ & 1.73 & 0.30\\
+\f{acc_z4} & $-1.45$ & $-1.15$ & 0.97 & 1.98 & 2.08 & 0.98 & 0.53 & $-1.01$ & 1.99 & 0.43\\
+\f{norm_acc4} & 0.35 & 0.68 & 1.34 & 2.74 & 2.94 & 1.42 & 0.45 & 0.47 & 2.82 & 0.44\\
+\f{gyro_x4} & $-317$ & $-268$ & 0 & 227 & 276 & 3 & 36 & $-201$ & 205 & 48\\
+\f{gyro_y4} & $-536$ & $-479$ & 16 & 404 & 421 & 5 & 178 & $-547$ & 506 & 217\\
+\f{gyro_z4} & $-218$ & $-197$ & $-4$ & 218 & 250 & 0 & 63 & $-198$ & 279 & 78\\
+\f{norm_gyro4} & 0 & 2 & 119 & 486 & 537 & 145 & 125 & 2 & 584 & 152\\
+\bottomrule
+\end{longtable}
+$^{*}$ A sensor glitch: several consecutive samples at 7{,}200--7{,}800 deg/s in one recording (T03, Pro-Flex, fast). It is not physiological; the true maximum is about $\pm$640 deg/s.
+
+\noindent\textbf{Hardware requirements derived from these ranges:}
+\begin{itemize}
+\item Sampling rate $\geq$100 Hz (the study data were 83--100 Hz with jitter).
+\item Gyroscope range $\geq\pm$1000 deg/s; the largest physiological value was 635 deg/s.
+\item Accelerometer range $\geq\pm$4 g. The \textbf{original accelerometers saturated at $\pm$2 g}: the raw shank $x$ axis sits at exactly $-2.000$ g in 1.3\,\% of samples, mostly at heel strike. The calibration tool therefore clips acceleration to $\pm$2 g so a wider-range sensor matches the training data.
+\end{itemize}
+
+\subsection{Preprocessing chain (exactly as for the training data)}\label{sec:filter}
+\begin{enumerate}
+\item Raw sensor axes in g and deg/s. The original accelerometer saturated at $\pm$2 g.
+\item \textbf{Low-pass filter on every axis: 4th-order Butterworth, cutoff 4.25 Hz, applied forward and backward (zero phase).} Identified from the raw and processed columns of the study files. The frequency response has gain 0.99 at 2 Hz, 0.94 at 3 Hz, 0.68 at 4 Hz, 0.24 at 5 Hz and $<$0.02 above 8 Hz, with zero phase. Applying this filter to \f{raw_*} reproduces the model inputs ($R^2$ = 0.96--0.999). Feeding filtered raw data or the original processed data to the model gives the same accuracy (e.g., F1 0.980 vs 0.976).
+\item Linear resampling to a 10-ms grid. Magnitudes \f{norm_*} are recomputed from the resampled axes.
+\item Windows of 100 samples (1 s), a new one every 10 samples (100 ms). Windows spanning an original sampling gap $>$30 ms are skipped.
+\item Standardization per channel with the fixed training scaler (Appendix~\ref{app:scaler}); this is built into the inference script.
+\end{enumerate}
+
+\warnbox{\textbf{Important: the training filter is non-causal.} A zero-phase filter uses samples \emph{after} the current time, which is only possible offline. Section~\ref{sec:realtime} quantifies what happens in real time and gives the recommended real-time setting.}
+
+% =====================================================================
+\section{Gait events and their signal patterns}\label{sec:events}
+\begin{longtable}{p{1cm}p{3.6cm}p{2.2cm}p{9.2cm}}
+\toprule \textbf{Event} & \textbf{Definition} & \textbf{Timing (\% cycle) prosthesis / unimpaired} & \textbf{Signature in the signals (prosthesis users; Fig.~\ref{fig:cycle})}\\ \midrule \endhead
+HS & heel strike & 0 / 0 & end of swing. Foot \f{gyro_y4} crosses zero from negative (swing) to positive; impact with \f{acc_x4} $\approx -1.5$ g\\
+P1 & maximum downward acceleration & 6.8 / 5.6 & foot slaps down. \f{gyro_y4} positive peak ($\approx$+190 deg/s); \f{acc_z4} peak $\approx$+1.2 g; \f{acc_x5} minimum $\approx -1.2$ g\\
+P2 & foot-flat & 19.8 / 17.2 & foot still. \f{gyro_*4} $\approx$ 0; foot accelerometer reads gravity $\approx(-0.5,\,0.1,\,0.8)$ g\\
+P3 & heel rise & 43.7 / 44.7 & \f{gyro_y4} starts to rise from $\approx$0 as the heel lifts; the shank still rotates forward (\f{gyro_y5}, \f{gyro_z5} negative)\\
+P4 & maximum upward acceleration & 60.6 / 59.4 & push-off. \f{gyro_y4} positive peak ($\approx$+280 to +320 deg/s); \f{acc_z4} $\approx$+1.5 g; \f{acc_x5} minimum $\approx -1.6$ g; shank \f{gyro_z5} minimum $\approx -160$ deg/s\\
+TO & toe-off & 71.4 / 69.4 & \f{gyro_y4} crosses zero from positive to negative; then swing with \f{gyro_y4} $\approx -340$ deg/s (85\,\%) and shank \f{gyro_y5}, \f{gyro_z5} $\approx$ +200 to +290 deg/s\\
+\bottomrule
+\end{longtable}
+Mean stride (HS to HS) for prosthesis users: 0.97 s (fast), 1.08 s (normal) and 1.19 s (slow).
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/gait_cycle_target.pdf}
+\caption{Average gait cycle ($\pm$SD) of the model input channels for the prosthesis users (4{,}432 cycles), with mean event times. Use it to check by eye that a new system, after calibration, looks the same.}\label{fig:cycle}
+\end{figure}
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{figures/gait_cycle_source.pdf}
+\caption{The same for the unimpaired participants (3{,}784 cycles).}
+\end{figure}
+
+\noindent Mean channel values at each event (prosthesis users; acceleration in g, angular velocity in deg/s):
+{\footnotesize
+\begin{longtable}{lrrrrrrrrrrrr}
+\toprule \textbf{Event} & \f{ax4} & \f{ay4} & \f{az4} & \f{gx4} & \f{gy4} & \f{gz4} & \f{ax5} & \f{ay5} & \f{az5} & \f{gx5} & \f{gy5} & \f{gz5}\\ \midrule
+HS & $-1.51$ & $-0.41$ & $-0.22$ & $-1$ & 22 & 21 & $-0.86$ & $-0.28$ & 0.43 & $-21$ & 29 & 9\\
+P1 & $-0.71$ & $-0.18$ & 0.95 & $-6$ & 190 & $-14$ & $-1.21$ & 0.12 & 0.36 & $-18$ & $-61$ & $-119$\\
+P2 & $-0.49$ & 0.14 & 0.82 & 0 & 8 & $-6$ & $-0.99$ & $-0.50$ & 0.17 & 0 & $-24$ & $-58$\\
+P3 & $-0.27$ & 0.09 & 0.85 & $-4$ & 10 & $-9$ & $-0.99$ & 0.06 & $-0.03$ & 9 & $-44$ & $-60$\\
+P4 & $-0.45$ & 0.32 & 1.51 & 20 & 316 & $-106$ & $-1.63$ & 0.19 & 0.01 & 51 & $-107$ & $-178$\\
+TO & 0.57 & 0.55 & 1.51 & 13 & $-21$ & $-14$ & $-0.86$ & $-0.71$ & 0.44 & 20 & 30 & 26\\
+\bottomrule
+\end{longtable}}
+
+% =====================================================================
+\section{The three pretrained models}\label{sec:models}
+All three share the same architecture, training recipe and input scaler. They differ in the random seed and in which two prosthesis users provided the unlabeled adaptation data. None of them saw any labels from prosthesis users.
+\begin{longtable}{p{4.6cm}p{1.1cm}p{1.5cm}p{1.9cm}p{1.2cm}p{5.0cm}}
+\toprule \textbf{File} & \textbf{Seed} & \textbf{Held-out user} & \textbf{Adapted with (unlabeled)} & \textbf{Best epoch} & \textbf{Thresholds HS P1 P2 P3 P4 TO}\\ \midrule \endhead
+\f{prosgaitnet_seed42_heldout-T02.pt} & 42 & T02 & T01, T03 & 29 & 0.50 0.50 0.30 0.30 0.45 0.45\\
+\f{prosgaitnet_seed52_heldout-T01.pt} & 52 & T01 & T02, T03 & 5 & 0.50 0.50 0.25 0.30 0.40 0.45\\
+\f{prosgaitnet_seed52_heldout-T02.pt} & 52 & T02 & T01, T03 & 5 & 0.50 0.45 0.30 0.30 0.40 0.40\\
+\bottomrule
+\end{longtable}
+Held-out results from the study (event macro F1; personalization of 0 / 10 / 90 s):
+\begin{longtable}{p{5.0cm}p{5.0cm}p{5.0cm}}
+\toprule \textbf{Model} & \textbf{$\pm$20 ms} & \textbf{$\pm$50 ms}\\ \midrule
+seed42, tested on T02 & 0.768 / 0.758 / \textbf{0.800} & 0.900 / 0.874 / \textbf{0.917}\\
+seed52, tested on T02 & 0.731 / 0.691 / 0.759 & 0.900 / 0.826 / 0.902\\
+seed52, tested on T01 & 0.665 / 0.679 / 0.619 & 0.890 / 0.897 / 0.910\\
+\bottomrule
+\end{longtable}
+\keybox{\textbf{Recommendation:} use \f{prosgaitnet_seed42_heldout-T02.pt}. It has the best held-out scores, trained longest (29 epochs; the seed-52 models stopped early at epoch 5), and uses the paper's original thresholds. Its full pipeline was re-executed and matched the publication exactly. The differences between the three are small compared with the benefit of personalization. Averaging the three models' probabilities is possible but was \emph{not} evaluated.}
+
+% =====================================================================
+\section{Output}\label{sec:output}
+\textbf{Raw forecast.} Every 100 ms the model outputs probabilities \texttt{[10, 6]}. Row $h$ ($h=0\ldots9$) is the probability that the event occurs at $t_{\mathrm{last}}+10(h+1)$ ms, where $t_{\mathrm{last}}$ is the timestamp of the newest input sample. Columns are HS, P1, P2, P3, P4 and TO.
+
+\noindent\textbf{Decoding into events} (\f{EventDecoder}):
+\begin{enumerate}
+\item In each 100-ms forecast, take each event's maximum over the 10 bins (the earliest bin on ties).
+\item Emit a trigger if the maximum is $\geq$ the event's threshold \emph{and} at least 100 ms has passed since the previous trigger of that event.
+\item Reset the refractory memory after any gap in the data.
+\end{enumerate}
+
+\noindent\textbf{Event table} (\texttt{--output events.csv}):
+\begin{longtable}{p{2.6cm}p{13.4cm}}
+\toprule \textbf{Column} & \textbf{Meaning}\\ \midrule
+\f{event} & HS, P1, P2, P3, P4 or TO\\
+\f{time_ms} & predicted event time on the input's time axis\\
+\f{probability} & score of the trigger ($\geq$ threshold)\\
+\f{issued_at_ms} & time of the newest input sample when the forecast was issued (the decision time)\\
+\f{lead_ms} & \f{time_ms} $-$ \f{issued_at_ms} (10--100 ms): how far ahead the event was forecast\\
+\f{trial} & input file name\\
+\bottomrule
+\end{longtable}
+Expect about one trigger of each event per stride. In the paper (offline), 83\,\% of reference events were matched by a trigger issued before the event occurred. The median forecast lead was about 50--60 ms, and the timing error (MAE) was about 14 ms. \f{--save-probabilities} stores the raw \f{[N,10,6]} forecasts.
+
+% =====================================================================
+\section{Offline versus real-time use}\label{sec:realtime}
+Section~\ref{sec:filter} showed that the training data were filtered with a zero-phase (forward--backward) filter. Offline this is fine. In a real-time controller, however, only past samples exist. We therefore re-ran the model on the study's raw signals with different filters, on three held-out recordings (with 90-s personalization; F1 at $\pm$50 ms; ``lead'' is the median time between issuing a matched trigger and the true event):
+\begin{longtable}{p{6.8cm}p{1.9cm}p{1.9cm}p{1.9cm}p{2.4cm}}
+\toprule \textbf{Preprocessing} & \textbf{T02 Pro-Flex slow} & \textbf{T02 own fast} & \textbf{T01 PHHP slow} & \textbf{Median lead}\\ \midrule \endhead
+zero-phase 4th-order 4.25 Hz (training; offline only) & 0.980 & 0.966 & 0.764 & 50--60 ms\\
+same filter run causally (real time) & 0.008 & 0.000 & 0.000 & -- (all late)\\
+same, event times corrected by its 100-ms delay & 0.978 & 0.878 & 0.718 & \textbf{$-50$ to $-60$ ms} (after the event)\\
+\rowcolor{boxbg}\textbf{causal 2nd-order 6 Hz, times corrected by 38 ms} & \textbf{0.953} & \textbf{0.944} & \textbf{0.676} & \textbf{10--20 ms}\\
+causal 2nd-order 8 Hz, corrected by 28 ms & 0.935 & 0.932 & 0.620 & 10--30 ms\\
+causal 2nd-order 12 Hz, corrected by 18 ms & 0.929 & 0.852 & 0.587 & 10--40 ms\\
+no filter & 0.825 & 0.731 & 0.482 & 30--50 ms\\
+\bottomrule
+\end{longtable}
+\warnbox{\textbf{Real-time recommendation.} Use \texttt{--mode realtime} in the calibration tool (causal 2nd-order Butterworth, 6 Hz) and \texttt{--time-shift-ms 38} in the inference script. Accuracy drops only slightly, but events are forecast just 10--20 ms ahead instead of 50--60 ms. This is a small 3-recording test, so treat the numbers as indicative.
+
+For a real-time model with the full forecast lead, \textbf{retrain} with the causal filter applied to the raw data. The training code is in the ProsGaitNet2 repository; only the preprocessing needs to change. Also note that the paper's ``offline causal replay'' used inputs filtered with this zero-phase filter, so the published lead times assume offline filtering.}
+
+% =====================================================================
+\section{Using a new sensor system: calibration}\label{sec:calibration}
+\subsection{What to record}
+\begin{itemize}
+\item The new system's \textbf{raw} (unfiltered) acceleration and angular velocity of the foot IMU (on the instep) and the shank IMU, with timestamps.
+\item \textbf{$\geq$20 gait cycles of steady straight walking} (about 30--60 s; 90 s is better), preferably by a prosthesis user on the same side as the training data (right). No labels are needed.
+\item Sensors placed as in the study: foot IMU on the instep, shank IMU on the anteromedial shank/calf, both firmly strapped.
+\end{itemize}
+
+\subsection{What the tool does}
+\begin{enumerate}
+\item \textbf{Units.} If the median $|a|$ is 4--30 the data are taken as m/s$^2$ and converted to g. If the 99th percentile of $|\omega|$ is below 30 the data are taken as rad/s and converted to deg/s. Override with \f{--acc-scale}/\f{--gyro-scale}.
+\item Resample to 100 Hz and apply the study filter (zero-phase 4.25 Hz).
+\item \textbf{Find gait cycles} without labels from the combined angular-speed magnitude, which does not depend on orientation. Build the median cycle of all 12 axes and align it in time to the training reference cycle (Fig.~\ref{fig:cycle}) by cross-correlating the magnitudes.
+\item \textbf{Fit the orientation} for each sensor with an orthogonal Procrustes fit. It finds a $3\times3$ matrix $Q$ (rotation or reflection) and a gyro sign $s=\pm1$ such that $a_{\mathrm{ref}}\approx Q\,a_{\mathrm{new}}$ and $\omega_{\mathrm{ref}}\approx s\,Q\,\omega_{\mathrm{new}}$. Both $s$ values are tried and the better one is kept.
+\item \textbf{Report.} Per-axis correlation with the reference cycle, a variance-weighted verdict (GOOD $\geq$0.85; CHECK 0.6--0.85; POOR), the nearest axis permutation and its deviation, the share of samples outside the training range, and a figure (Fig.~\ref{fig:calrep}).
+\item \textbf{apply} converts any recording: units $\rightarrow$ 100 Hz $\rightarrow$ $Q$, $s$ $\rightarrow$ clip acceleration to $\pm$2 g $\rightarrow$ filter (offline or real-time) $\rightarrow$ magnitudes $\rightarrow$ study-format CSV.
+\end{enumerate}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.9\linewidth]{figures/calibration_report_example.png}
+\caption{Calibration report for the simulated new system in \texttt{examples/} (axes permuted and flipped, m/s$^2$ and rad/s, inverted gyro sign). Grey: training-data mean cycle; red: new system after calibration. Verdict GOOD (weighted $r$: foot acc 0.98, foot gyro 0.99, shank acc 0.89, shank gyro 0.99).}\label{fig:calrep}
+\end{figure}
+
+\subsection{Validation of the calibration tool}
+Study recordings were converted into fake ``new systems'' with known transforms: axis permutations and flips, arbitrary 3-D rotations, a mirror, m/s$^2$ and rad/s, an inverted gyro sign, and sensor noise. Each was calibrated, converted back, and scored with the held-out model against the annotated events (F1 at $\pm$50 ms):
+\begin{longtable}{p{6.0cm}p{2.3cm}p{2.3cm}p{2.3cm}p{2.3cm}}
+\toprule \textbf{Recording (new system from raw signals)} & \multicolumn{2}{c}{\textbf{Original study data}} & \multicolumn{2}{c}{\textbf{New system, offline mode}}\\
+ & no pers. & 90-s pers. & no pers. & 90-s pers.\\ \midrule
+T02 Pro-Flex slow (permuted axes, gyro sign flipped) & 0.871 & 0.976 & 0.916 & 0.983\\
+T01 own prosthesis slow (3-D rotation 25/40/$-15^\circ$) & 0.966 & 0.854 & 0.957 & 0.886\\
+\bottomrule
+\end{longtable}
+In every test the units, the gyro sign and the mirror were detected correctly, and the main axes were recovered with $r\geq0.99$. Minor axes recover less exactly because the tool aligns to the \emph{average} training orientation, and individual participants' sensors differed from it by 10--35$^\circ$. The model was trained with that spread.
+
+\subsection{Interpreting the report and troubleshooting}
+\begin{longtable}{p{5.2cm}p{10.8cm}}
+\toprule \textbf{Symptom} & \textbf{Likely cause and fix}\\ \midrule \endhead
+``Cannot infer units'' & unusual scaling (e.g., raw counts). Pass \f{--acc-scale} and \f{--gyro-scale} so that the data are in g and deg/s.\\
+``Only N clean gait cycles'' & too short, too irregular, or turns. Record $\geq$20 steady straight strides.\\
+Verdict CHECK/POOR, low $r$ on one sensor & wrong column mapping (foot/shank swapped?), sensor loose, a very different placement, or a left leg (the report shows determinant $-1$; mirrored data are supported but untested on real data).\\
+Gyro axes match but acceleration does not & accelerometer columns in the wrong order, or an accelerometer bias. Check that $|a|\approx1$ g when standing still.\\
+Many samples outside the training range & a different placement or activity; also expect a few at heel strike.\\
+Events far too many / too few & thresholds tuned to the study population. Check calibration first; personalize (Section~\ref{sec:personalization}).\\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section{Personalization}\label{sec:personalization}
+Personalization re-estimates the target BatchNorm statistics from 1-s windows of the new user's \emph{unlabeled} walking. It takes milliseconds, and the weights and thresholds stay fixed.
+\begin{itemize}
+\item \textbf{How much.} About 90 s in total. The study pooled the first 10 s of each prosthesis $\times$ speed condition (slow, normal, fast). At least 2 gap-free 1-s windows are required.
+\item \textbf{With the prosthesis in use.} In the study, a 10-s walk on the same prosthesis improved F1 by +5.6 to +6.5 points (at any speed). A walk on a \emph{different} prosthesis reduced it by 2.8--3.8 points.
+\item \textbf{Repeat it} whenever the prosthesis, alignment or sensor mounting changes.
+\item Mixing speeds is better than a single speed. In one test, a single normal-speed walk lowered slow-speed F1 for one user (0.966 to 0.854).
+\end{itemize}
+\begin{lstlisting}
+python prosgaitnet_infer.py --model models/prosgaitnet_seed42_heldout-T02.pt \
+    --calibrate walk_slow.csv walk_normal.csv walk_fast.csv --calibrate-seconds 30 --input trial.csv --output events.csv
+\end{lstlisting}
+
+% =====================================================================
+\section{Integrating into another system (Python API)}\label{sec:integration}
+\begin{lstlisting}[language=Python]
+import numpy as np, prosgaitnet_infer as pg
+model, thresholds = pg.load_model('models/prosgaitnet_seed42_heldout-T02.pt')
+
+# personalization (once per user/prosthesis): imu100 = [N,16] study-format channels at 100 Hz
+pg.personalize(model, pg.calibration_windows(grid_ms, imu100, gaps=[], seconds=90))
+
+decoder = pg.EventDecoder(thresholds)
+buffer = []                                     # last 100 samples, each a 16-vector (study format, 100 Hz)
+def on_new_sample(t_ms, x16):                   # call at 100 Hz
+    buffer.append(x16); del buffer[:-100]
+    if len(buffer) == 100 and on_new_sample.count % 10 == 0:          # every 100 ms
+        probs = pg.forecast(model, pg.standardize(np.array(buffer))[None])[0]   # [10, 6]
+        for event, t_event, p in decoder.step(probs, t_ms):
+            trigger(event, t_event - TIME_SHIFT_MS)                    # 38 ms in realtime mode, 0 offline
+    on_new_sample.count += 1
+on_new_sample.count = 0
+\end{lstlisting}
+\begin{itemize}
+\item The study format of \f{x16} is described in Section~\ref{sec:input}. To produce it in real time, apply the calibration matrix $Q$, the gyro sign and the clip yourself, then a causal filter (real-time mode), then the magnitudes. All values are in \f{calibration.json}.
+\item Cost: one forward pass per 100 ms took about 12 ms on a laptop CPU (median; 95th percentile 15 ms). The model is 34.5 k parameters, about 140 KB in float32.
+\item Call \f{decoder.reset()} after data dropouts. Skip forecasts whose 1-s window contains a gap $>$30 ms.
+\end{itemize}
+
+\subsection*{Integration checklist}
+\begin{enumerate}
+\item Sensors: foot on the instep, shank on the anteromedial calf; $\geq$100 Hz; $\geq\pm$4 g; $\geq\pm$1000 deg/s.
+\item Record a 60--90 s raw walk and run \texttt{calibrate\_new\_sensor.py fit}. The verdict should be GOOD and the report figure should overlap the reference.
+\item Convert a test walk with \f{apply} and run inference. Expect about 1 event of each type per stride, with \f{lead_ms} between 10 and 100.
+\item Personalize per user and prosthesis (about 90 s, mixed speeds).
+\item Real time: use \texttt{--mode realtime} and \texttt{--time-shift-ms 38}; verify latency.
+\item If possible, record a few labeled strides (e.g., with a force plate or video) to check timing on the new system.
+\end{enumerate}
+
+% =====================================================================
+\section{Limitations}
+\begin{itemize}
+\item Trained on 9 unimpaired adults and 3 male right-side transtibial users walking steadily on a treadmill. Transfemoral users, overground walking, turns, stairs and slopes are untested.
+\item Thresholds were selected on unimpaired data. Heel rise (P3) is the least reliable event (F1 0.42--0.66).
+\item Real-time accuracy and lead are from a 3-recording offline simulation (Section~\ref{sec:realtime}). Device latency was not measured.
+\item The calibration tool assumes the new sensors sit roughly where the study's did. It corrects orientation, not a completely different body location.
+\end{itemize}
+
+\appendix
+\section{Input scaler (built into the inference script)}\label{app:scaler}
+Standardization $x_{\mathrm{std}}=(x-\mu)/\sigma$ per channel, fitted on 21 unimpaired training recordings:
+{\footnotesize
+\begin{longtable}{lrr@{\qquad}lrr}
+\toprule \textbf{Channel} & $\mu$ & $\sigma$ & \textbf{Channel} & $\mu$ & $\sigma$\\ \midrule
+\f{acc_x5} & $-0.9386$ & 0.3164 & \f{acc_x4} & $-0.8370$ & 0.4657\\
+\f{acc_y5} & $-0.1167$ & 0.2565 & \f{acc_y4} & 0.1898 & 0.2856\\
+\f{acc_z5} & 0.2884 & 0.3393 & \f{acc_z4} & 0.8084 & 0.4246\\
+\f{norm_acc5} & 1.0956 & 0.2418 & \f{norm_acc4} & 1.2990 & 0.4261\\
+\f{gyro_x5} & 1.0173 & 42.9668 & \f{gyro_x4} & 6.1292 & 40.1502\\
+\f{gyro_y5} & 9.5112 & 143.0966 & \f{gyro_y4} & 3.4015 & 212.8651\\
+\f{gyro_z5} & $-5.3858$ & 95.4189 & \f{gyro_z4} & 3.3621 & 73.1728\\
+\f{norm_gyro5} & 141.3163 & 107.6001 & \f{norm_gyro4} & 173.2934 & 149.3576\\
+\bottomrule
+\end{longtable}}
+
+\section{Calibration file format}
+\begin{lstlisting}
+{ "format": "prosgaitnet_sensor_calibration_v2", "mode": "offline" | "realtime" | "none",
+  "filter": {"order": 4, "cutoff_hz": 4.25, "zero_phase": true, "event_time_shift_ms": 0.0},
+  "acc_clip_g": 2.0, "time_scale": 1000, "columns": {...your column names...},
+  "sensors": { "foot":  {"acc_scale_to_g": 0.10197, "gyro_scale_to_deg_s": 57.2958,
+                         "rotation": [[...3x3...]], "gyro_sign": -1, "determinant": 1, "template_correlation": {...}},
+               "shank": {...} },
+  "fit_report": {"cycles_used": 89, "variance_weighted_correlation": {...}, "verdict": "GOOD: ..."} }
+\end{lstlisting}
+Study-format channels from new-system raw axes: $a = \mathrm{clip}_{\pm2}\big(Q\,(k_a\,a_{\mathrm{new}})\big)$ and $\omega = s\,Q\,(k_\omega\,\omega_{\mathrm{new}})$, followed by the low-pass filter and the magnitudes.
+
+\section{Provenance}
+Model files: Run 3 population checkpoints (run tag \f{v2_50ep_lr1e-4_pat_10}) of the ProsGaitNet2 repository. Inference code: verified against the publication notebooks (identical triggers 7{,}119/7{,}119; personalization within $3\times10^{-6}$). Signal statistics, axis tests, filter identification, real-time tests and calibration tests: computed from \f{prepared_100hz} and the raw study CSVs with the scripts used to build this kit.
+\end{document}

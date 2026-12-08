@@ -50,7 +50,9 @@ Each CSV holds one continuous treadmill recording.
 | `acc_x4, acc_y4, acc_z4, norm_acc4` | **foot** IMU (sensor 4): 3-axis acceleration and its magnitude, in g |
 | `gyro_x4, gyro_y4, gyro_z4, norm_gyro4` | **foot** IMU (sensor 4): 3-axis angular velocity and its magnitude, in deg/s |
 | `HS, P1, P2, P3, P4, TO` | event labels: 1 at annotated event samples (short plateaus allowed), else 0 |
-| `Index, Subject, Speed, raw_*` (`NO` in target files) | bookkeeping and raw sensor columns; **not used** |
+| `Index, Subject, Speed, raw_*` (`NO` in target files) | bookkeeping and the **unfiltered** sensor outputs; not used directly |
+
+**Filtering.** The 16 model channels are the `raw_*` axes low-pass filtered with a zero-phase (forward-backward) 4th-order Butterworth at 4.25 Hz. This was identified from the files: applying that filter to `raw_*` reproduces the model channels (R² 0.96–0.999). The original accelerometers saturated at ±2 g. The zero-phase filter is non-causal (offline only); see [deployment_kit/instruction.pdf](../deployment_kit/instruction.pdf), Section 8, for real-time use.
 
 The manuscript describes the two IMUs only as "foot- and shank-mounted" and never uses the numbers 4 and 5.
 The mapping above was **determined from the data**, using the gait events annotated in the dataset:

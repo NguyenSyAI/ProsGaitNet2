@@ -1,0 +1,5 @@
+numpy>=1.24
+pandas>=2.0
+scipy>=1.10        # calibrate_new_sensor.py (filters, peak detection)
+torch>=2.0         # CPU build is enough for inference
+matplotlib>=3.7    # calibration report figure

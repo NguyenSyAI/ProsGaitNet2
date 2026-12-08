@@ -145,6 +145,8 @@ Cross-subject, cross-domain (speed and prosthesis transfer), and forecast-horizo
 
 ## Inference
 
+**Deploying on another foot + shank IMU system?** Use the self-contained [deployment_kit/](deployment_kit/). It includes [instruction.pdf](deployment_kit/instruction.pdf) (input specification, axes, ranges, signal patterns, real-time use) and a calibration tool for new sensors.
+
 [docs/inference.md](docs/inference.md) covers single-trial and batch prediction, real-time streaming, model loading, and the output format. Runnable examples are in [examples/](examples/).
 
 ## Results
