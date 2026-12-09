@@ -55,6 +55,10 @@ Both runs give about 53 events of each type in 60 s; compare with `examples/expe
    4.25 Hz.** This is offline only. For real time, use `--mode realtime` (causal 6 Hz) plus
    `prosgaitnet_infer.py --time-shift-ms 38`. Accuracy drops only slightly, but forecast lead falls from ~50-60 ms
    to ~10-20 ms (instruction.pdf, Section 8).
+   **Simplest example:** `python predict_p2.py --input <csv> --threshold 0.3` prints "P2 will happen in X ms";
+   its `predict_once(model, last_1s)` is the function to call in a live loop.
+   **Only some events needed?** Add `--events HS P2` (any subset of HS P1 P2 P3 P4 TO). The model still
+   forecasts all six, but each event is decoded independently, so the kept events are identical to a full run.
 3. **A different sensor system must be calibrated** with `calibrate_new_sensor.py`. It handles units, axes, the
    gyro sign, sampling rate, the ±2 g clipping of the original hardware, and the filter.
 4. **Personalize** each user with ~90 s of unlabeled walking with the prosthesis in use (mixed speeds). Repeat it

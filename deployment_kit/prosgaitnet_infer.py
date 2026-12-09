@@ -302,6 +302,9 @@ def main():
     ap.add_argument("--save-probabilities", help="optional .npz with the raw forecasts of the first input")
     ap.add_argument("--time-shift-ms", type=float, default=0.0,
                     help="subtract this from predicted event times (38 for calibrate_new_sensor.py --mode realtime)")
+    ap.add_argument("--events", nargs="+", choices=EVENTS, default=EVENTS,
+                    help="report only these events, e.g. --events HS P2 (the model still forecasts all six; "
+                         "each event is decoded independently, so this does not change the kept events)")
     a = ap.parse_args()
     model, thresholds = load_model(a.model)
     if a.thresholds:
@@ -320,6 +323,7 @@ def main():
         if a.time_shift_ms:                     # compensate the delay of a causal (real-time) filter
             events["time_ms"] -= a.time_shift_ms
             events["lead_ms"] -= a.time_shift_ms
+        events = events[events["event"].isin(a.events)].reset_index(drop=True)
         tables.append(events.assign(trial=Path(path).name))
         if i == 0 and a.save_probabilities:
             np.savez_compressed(a.save_probabilities, issued_at_ms=issue, probabilities=probs, events=np.array(EVENTS))
