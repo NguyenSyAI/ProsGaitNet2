@@ -178,13 +178,15 @@ Forecast horizon (10–100-ms lead band, with personalization): 100 ms 0.888, 20
 
 ## Pretrained models
 
-| File | Model | Held-out user | Adapted with |
-|---|---|---|---|
-| `pretrained_models/prosgaitnet_seed42_heldout-T02.pt` | ProsGaitNet population checkpoint (AdaBN + GRL) | T02 | T01, T03 |
-| `pretrained_models/prosgaitnet_seed52_heldout-T01.pt` | same | T01 | T02, T03 |
-| `pretrained_models/prosgaitnet_seed52_heldout-T02.pt` | same | T02 | T01, T03 |
+All nine ProsGaitNet population checkpoints of the paper (AdaBN + GRL; seeds 42, 52, 100 × held-out users T01, T02, T03) are included in [pretrained_models/](pretrained_models/):
 
-Each file contains the weights, the per-event thresholds, the input scaler and provenance metadata (169 KB). **Personalize** a model to each new user before use. The full set of checkpoints, download links and the file format are described in [pretrained_models/README.md](pretrained_models/README.md).
+| Held-out user | Adapted with (unlabeled) | Files |
+|---|---|---|
+| T01 | T02, T03 | `prosgaitnet_seed42_heldout-T01.pt`, `prosgaitnet_seed52_heldout-T01.pt`, `prosgaitnet_seed100_heldout-T01.pt` |
+| T02 | T01, T03 | `prosgaitnet_seed42_heldout-T02.pt` (default in the examples), `prosgaitnet_seed52_heldout-T02.pt`, `prosgaitnet_seed100_heldout-T02.pt` |
+| T03 | T01, T02 | `prosgaitnet_seed42_heldout-T03.pt`, `prosgaitnet_seed52_heldout-T03.pt`, `prosgaitnet_seed100_heldout-T03.pt` |
+
+Each file contains the weights, the paper's original per-event thresholds, the input scaler and provenance metadata (169 KB). Evaluated on their held-out users, the nine files reproduce the paper's per-fold results, apart from one-trigger CPU/GPU rounding differences in some folds. **Personalize** a model to each new user before use. Checksums, per-fold scores and the file format are described in [pretrained_models/README.md](pretrained_models/README.md).
 
 ## Reproducing the paper
 

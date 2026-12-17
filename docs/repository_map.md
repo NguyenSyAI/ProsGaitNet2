@@ -25,7 +25,7 @@ Identical behaviour was verified (see [reproducibility.md](reproducibility.md)).
 | Run 10 `Horizon_200/300/500ms` | horizon models and lead-band scoring | `src/datasets/splits.py::publication_horizon_*`, `src/evaluation/horizon.py`, `configs/horizon_*.yaml` |
 | `Run10_Horizon_Personalized` | horizons with 90-s personalization (Fig. 8) | not packaged (notebook only) |
 | `Tolerance_Sweep`, `Architecture_Tolerance_Sweep`, `Publication_Sensitivity` | ±10…±100-ms re-scoring | not packaged; `evaluate.py` saves ±20 and ±50 ms |
-| `Figure5_Headline_Crossed_Bootstrap` | paired hierarchical bootstrap, Fig. 5 | not packaged (notebook only) |
+| `Figure5_Headline_Crossed_Bootstrap` | paired hierarchical bootstrap, Fig. 5 (its contrast list lacks the three "ProsGaitNet + *b* %" vs JS contrasts; see `docs/reproducibility.md`) | not packaged (notebook only) |
 
 ## Function index
 

@@ -105,3 +105,11 @@ Selected contrasts (F1 at ±50 ms, points; 95 % paired hierarchical-bootstrap CI
 | ProsGaitNet vs source only | +18.8 | 9.5 to 31.6 |
 | ProsGaitNet vs JS (100 % labels) | −0.2 | −2.2 to 1.9 |
 | JS vs target only (10 % labels) | +46.1 | 41.0 to 51.4 |
+| ProsGaitNet + 10 % vs JS (10 % labels) | +6.1 | 3.6 to 9.1 |
+| ProsGaitNet + 50 % vs JS (50 % labels) | +1.7 | −0.3 to 4.1 |
+| ProsGaitNet + 100 % vs JS (100 % labels) | +1.3 | −1.0 to 4.0 |
+
+ProsGaitNet + *b* % is the full pipeline trained with the same labels as JS: JS + AdaBN + GRL with *b* % of the
+training users' labels, followed by 90-s personalization. The bootstrap notebook does not contain these three
+contrasts; they were reproduced by adding them to its RQ4 family with the same procedure
+([reproducibility.md](reproducibility.md)).

@@ -42,7 +42,7 @@
 \f{prosgaitnet_infer.py} & stand-alone inference: model, personalization, forecasting, event decoding (needs only \f{numpy}, \f{pandas}, \f{torch})\\
 \f{calibrate_new_sensor.py} & converts recordings of a \emph{different} IMU system into the model's input format (units, axes, gyro sign, sampling rate, clipping, filter); needs \f{scipy}\\
 \f{reference_templates.npz} & average gait cycles and channel ranges of the training data (used by the calibration tool)\\
-\f{models/*.pt} & three pretrained ProsGaitNet models (weights, thresholds, input scaler; 169 KB each)\\
+\f{models/*.pt} & three pretrained ProsGaitNet models (weights, thresholds, input scaler; 169 KB each); all nine models of the paper are in the repository folder \f{pretrained_models/}\\
 \f{examples/} & a 60-s study recording, a 90-s calibration walk, the same data as a simulated ``new system'' export, and the expected outputs\\
 \f{figures/} & figures used here\\
 \f{requirements.txt} & Python packages\\
@@ -231,11 +231,11 @@ Held-out results from the study (event macro F1; personalization of 0 / 10 / 90 
 \begin{longtable}{p{5.0cm}p{5.0cm}p{5.0cm}}
 \toprule \textbf{Model} & \textbf{$\pm$20 ms} & \textbf{$\pm$50 ms}\\ \midrule
 seed42, tested on T02 & 0.768 / 0.758 / \textbf{0.800} & 0.900 / 0.874 / \textbf{0.917}\\
-seed52, tested on T02 & 0.731 / 0.691 / 0.759 & 0.900 / 0.826 / 0.902\\
-seed52, tested on T01 & 0.665 / 0.679 / 0.619 & 0.890 / 0.897 / 0.910\\
+seed52, tested on T02 & 0.731 / 0.691 / 0.759 & 0.899 / 0.826 / 0.902\\
+seed52, tested on T01 & 0.665 / 0.679 / 0.619 & 0.890 / 0.897 / 0.909\\
 \bottomrule
 \end{longtable}
-\keybox{\textbf{Recommendation:} use \f{prosgaitnet_seed42_heldout-T02.pt}. It has the best held-out scores, trained longest (29 epochs; the seed-52 models stopped early at epoch 5), and uses the paper's original thresholds. Its full pipeline was re-executed and matched the publication exactly. The differences between the three are small compared with the benefit of personalization. Averaging the three models' probabilities is possible but was \emph{not} evaluated.}
+\keybox{\textbf{Recommendation:} use \f{prosgaitnet_seed42_heldout-T02.pt}. Of the three files it has the best held-out scores and trained longest (29 epochs; the seed-52 models stopped early at epoch 5), and its full pipeline was re-executed and matched the publication exactly. All three files use the paper's original thresholds (checked against the run archive). Averaging the three models' probabilities is possible but was \emph{not} evaluated. The repository folder \f{pretrained_models/} contains all nine population models of the paper (seeds 42, 52, 100 $\times$ held-out users T01, T02, T03) in the same format; \f{prosgaitnet_infer.py} loads them without changes.}
 
 % =====================================================================
 \section{Output}\label{sec:output}

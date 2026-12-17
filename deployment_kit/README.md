@@ -13,7 +13,7 @@ system. Every number in it was measured from the study data or by running the co
 | `prosgaitnet_infer.py` | stand-alone inference: model, personalization, forecasting, event decoding |
 | `calibrate_new_sensor.py` | converts raw recordings of a different IMU system into the model's input format |
 | `reference_templates.npz` | training-data average gait cycles and channel ranges (used by the calibration tool) |
-| `models/` | 3 pretrained models; use `prosgaitnet_seed42_heldout-T02.pt` |
+| `models/` | 3 pretrained models; use `prosgaitnet_seed42_heldout-T02.pt`. All nine models of the paper are in [`../pretrained_models/`](../pretrained_models/) (same format; `prosgaitnet_infer.py` loads them) |
 | `examples/` | study-format recordings, a simulated "new system" export, and expected outputs |
 | `figures/` | figures used in the instructions |
 

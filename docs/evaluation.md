@@ -117,13 +117,23 @@ notebooks).
 
 ## 5. Expected values
 
-With the released checkpoints, the paper's thresholds and the published data, `--protocol common` reproduces the
-paper exactly (verified on CPU):
+Published per-fold event macro F1 of the nine released checkpoints with `--protocol common` (paper Run 9; the
+thresholds stored in each file are the paper's):
 
 | Checkpoint | Held-out | F1 ±20 (0 / 10 / 90 s) | F1 ±50 (0 / 10 / 90 s) |
 |---|---|---|---|
+| `prosgaitnet_seed42_heldout-T01.pt` | T01 | 0.7250 / 0.6936 / 0.7060 | 0.9157 / 0.9138 / 0.9251 |
 | `prosgaitnet_seed42_heldout-T02.pt` | T02 | 0.7677 / 0.7583 / 0.8000 | 0.8997 / 0.8743 / 0.9172 |
+| `prosgaitnet_seed42_heldout-T03.pt` | T03 | 0.5750 / 0.6343 / 0.6363 | 0.7188 / 0.8016 / 0.8109 |
+| `prosgaitnet_seed52_heldout-T01.pt` | T01 | 0.6652 / 0.6787 / 0.6193 | 0.8900 / 0.8971 / 0.9095 |
+| `prosgaitnet_seed52_heldout-T02.pt` | T02 | 0.7306 / 0.6909 / 0.7593 | 0.8995 / 0.8259 / 0.9018 |
+| `prosgaitnet_seed52_heldout-T03.pt` | T03 | 0.6351 / 0.6873 / 0.7282 | 0.8349 / 0.8586 / 0.8802 |
+| `prosgaitnet_seed100_heldout-T01.pt` | T01 | 0.7312 / 0.6944 / 0.7106 | 0.8954 / 0.9013 / 0.9178 |
+| `prosgaitnet_seed100_heldout-T02.pt` | T02 | 0.7109 / 0.6343 / 0.6996 | 0.8682 / 0.7496 / 0.8619 |
+| `prosgaitnet_seed100_heldout-T03.pt` | T03 | 0.5909 / 0.6489 / 0.6787 | 0.8075 / 0.8237 / 0.8629 |
 
-CPU and GPU arithmetic differ slightly in the last float bits. Occasionally this flips a trigger that sits exactly
-at a threshold. Expect identical results on the same hardware type, and differences in the 3rd–4th decimal of
-per-event counts across hardware.
+All nine were re-evaluated on a CPU. Seeds 42/T02, 42/T03 and 52/T01 reproduce every per-event count at ±20 and
+±50 ms. In the other six folds, at most two events per evaluation differ by one trigger, so macro F1 differs by
+≤ 1.4 × 10⁻⁴ (e.g., seed 52/T02 without personalization: 0.8996 instead of 0.8995 at ±50 ms). The cause is CPU vs
+GPU arithmetic: the last float bits differ, which occasionally flips a trigger that sits exactly at a threshold.
+Expect identical results on the same hardware type.
